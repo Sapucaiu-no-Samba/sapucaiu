@@ -403,7 +403,6 @@ function renderHeader(v) {
 ${v.showTabs ? `
 <nav style="display:flex;gap:4px;flex-wrap:wrap;order:3;width:100%">
 <button data-action="go-events" style="${v.navEventsStyle}">Alle Veranstaltungen</button>
-<a href="biblioteca/" style="${navBtn(false)};display:inline-flex;align-items:center;text-decoration:none">Bibliothek</a>
 </nav>` : ""}
 ${v.showUserChip ? `
 <button class="${chipCls}" data-action="go-name" title="Anderen Namen wählen" style="display:flex;align-items:center;gap:6px;border:1px solid var(--color-divider);background:var(--color-surface);border-radius:999px;padding:6px 8px 6px 14px;font:600 13px 'Figtree',system-ui;color:var(--color-text);cursor:pointer">
