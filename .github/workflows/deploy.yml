@@ -31,6 +31,13 @@ jobs:
           export const SUPABASE_URL = "${SUPABASE_URL}";
           export const SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}";
           EOF
+      # Video library, built and published by bruno-ritmista/sapu-biblioteca.
+      # If it can't be fetched, the events app still deploys (the Biblioteca link then shows a 404).
+      - name: Add video library
+        continue-on-error: true
+        run: |
+          mkdir biblioteca
+          curl -fsSL https://github.com/bruno-ritmista/sapu-biblioteca/releases/download/site-bundle/site.tar.gz | tar -xz -C biblioteca
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
