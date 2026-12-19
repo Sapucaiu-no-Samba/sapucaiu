@@ -31,29 +31,22 @@ jobs:
           export const SUPABASE_URL = "${SUPABASE_URL}";
           export const SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}";
           EOF
-      # Video library: site/ of bruno-ritmista/sapu-biblioteca at the commit pinned below. Its code runs on
-      # this origin (member id in localStorage, Supabase), so it changes only through a pull request here:
-      # to update the library, set LIBRARY_COMMIT to a newer commit of its main and review the diff.
+      # Video library, built and published by bruno-ritmista/sapu-biblioteca.
       # Every deploy replaces the whole site, library included. If the library can't be fetched whole,
       # the run fails and publishes nothing: the live site, with its library, stays as it was.
       # Run the workflow again once the library is back.
       - name: Add video library
-        env:
-          LIBRARY_COMMIT: bcf19a72253b30195890d1e64452ab2edf7fb5b6
         run: |
           get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 "$@"; }  # rides out a short outage
           mkdir -p bibliothek
-          get "https://codeload.github.com/bruno-ritmista/sapu-biblioteca/tar.gz/$LIBRARY_COMMIT" -o library.tar.gz
-          tar -xzf library.tar.gz -C bibliothek --strip-components=2 --exclude='*/site/data' \
-            "sapu-biblioteca-$LIBRARY_COMMIT/site" && rm library.tar.gz
-          # the Pages upload follows symlinks, so one could pull in any file of this runner
-          if [ -n "$(find bibliothek -type l)" ]; then echo "::error::Library contains symlinks"; exit 1; fi
-          # The playlist data isn't in the repo: it is public and the playlists are unlisted.
-          # The library's github.io copy has it, reachable only by link. Data only, no code.
+          get https://github.com/bruno-ritmista/sapu-biblioteca/releases/download/site-bundle/site.tar.gz -o site.tar.gz
+          tar -xzf site.tar.gz -C bibliothek && rm site.tar.gz
+          # The playlist data isn't in the bundle: that release is public and the playlists are unlisted.
+          # The library's github.io copy has it, reachable only by link.
           mkdir -p bibliothek/data
           get https://bruno-ritmista.github.io/sapu-biblioteca/data/playlists.json -o bibliothek/data/playlists.json
           # same check as the library's own workflow: a list of playlists with the fields the page reads
-          [ -f bibliothek/index.html ] || { echo "::error::Library has no index.html"; exit 1; }
+          [ -f bibliothek/index.html ] || { echo "::error::Library bundle has no index.html"; exit 1; }
           jq -e 'type == "array" and length > 0
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             bibliothek/data/playlists.json > /dev/null || { echo "::error::Library playlists.json is not a list of playlists"; exit 1; }
