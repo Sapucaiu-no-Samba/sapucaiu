@@ -31,6 +31,29 @@ jobs:
           export const SUPABASE_URL = "${SUPABASE_URL}";
           export const SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}";
           EOF
+      # Video library, built and published by bruno-ritmista/sapu-biblioteca.
+      # The library goes live only whole (page and data, checked). If it can't be fetched, the events app
+      # still deploys without it: /bibliothek/ shows a 404 until a later deploy fetches it again.
+      # The step then shows as failed, with an error on the run page, but the run goes on.
+      - name: Add video library
+        continue-on-error: true
+        run: |
+          trap '[ $? -eq 0 ] || echo "::error::Video library not added: /bibliothek/ is offline until the next deploy"' EXIT
+          get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 "$@"; }  # rides out a short outage
+          # build it outside the checkout: everything in the checkout gets published
+          lib="$RUNNER_TEMP/bibliothek"
+          mkdir -p "$lib/data"
+          get https://github.com/bruno-ritmista/sapu-biblioteca/releases/download/site-bundle/site.tar.gz -o "$RUNNER_TEMP/site.tar.gz"
+          tar -xzf "$RUNNER_TEMP/site.tar.gz" -C "$lib"
+          # The playlist data isn't in the bundle: that release is public and the playlists are unlisted.
+          # The library's github.io copy has it, reachable only by link.
+          get https://bruno-ritmista.github.io/sapu-biblioteca/data/playlists.json -o "$lib/data/playlists.json"
+          # same check as the library's own workflow: a list of playlists with the fields the page reads
+          [ -f "$lib/index.html" ] || { echo "::error::Library bundle has no index.html"; exit 1; }
+          jq -e 'type == "array" and length > 0
+            and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
+            "$lib/data/playlists.json" > /dev/null || { echo "::error::Library playlists.json is not a list of playlists"; exit 1; }
+          mv "$lib" bibliothek
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -11,6 +11,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const INSTRUMENTS = ["Tamborim", "Caixa", "Repinique", "Surdo 1a", "Surdo 2a", "Surdo 3a", "Agogô", "Chocalho", "Cuíca", "Timbal", "Leiten"];
 const LS_KEY = "sapucaiu:memberId";
+// First name, for the loading screen and the name chip on bibliothek/ (both show it before/without the members list)
+const NAME_KEY = "sapucaiu:memberName";
 
 const MON = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"];
 const MON_LONG = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -403,6 +405,7 @@ function renderHeader(v) {
 ${v.showTabs ? `
 <nav style="display:flex;gap:4px;flex-wrap:wrap;order:3;width:100%">
 <button data-action="go-events" style="${v.navEventsStyle}">Alle Veranstaltungen</button>
+<a href="bibliothek/" style="${navBtn(false)};display:inline-flex;align-items:center;text-decoration:none">Bibliothek</a>
 </nav>` : ""}
 ${v.showUserChip ? `
 <button class="${chipCls}" data-action="go-name" title="Anderen Namen wählen" style="display:flex;align-items:center;gap:6px;border:1px solid var(--color-divider);background:var(--color-surface);border-radius:999px;padding:6px 8px 6px 14px;font:600 13px 'Figtree',system-ui;color:var(--color-text);cursor:pointer">
@@ -748,7 +751,14 @@ let hoverStyleEl = null;
 
 function render() {
   if (state.boot !== "ready") {
-    app.innerHTML = renderBootScreen();
+    // Returning visitor: paint the real header while the data loads, so coming
+    // back from bibliothek/ doesn't flash a full-screen "Lädt …".
+    const name = state.boot === "loading" && localStorage.getItem(NAME_KEY);
+    app.innerHTML = name
+      ? `<div style="min-height:100vh;background:var(--color-bg);font-family:'Figtree',system-ui,sans-serif;color:var(--color-text)">`
+        + renderHeader({ showTabs: true, navEventsStyle: navBtn(true), showUserChip: true, userShort: name })
+        + `<p style="text-align:center;padding:48px 16px;font-size:13px;color:var(--color-neutral-700)">Lädt …</p></div>`
+      : renderBootScreen();
     return;
   }
 
@@ -761,6 +771,7 @@ function render() {
   const selEnd = active && "selectionEnd" in active ? active.selectionEnd : null;
 
   const v = computeView();
+  if (v.userShort) localStorage.setItem(NAME_KEY, v.userShort);
   app.innerHTML = `<div style="min-height:100vh;background:var(--color-bg);font-family:'Figtree',system-ui,sans-serif;color:var(--color-text)">`
     + renderHeader(v)
     + `<div style="position:relative">` + renderScreen(v) + `</div>`
@@ -933,6 +944,8 @@ async function boot() {
     state.userId = savedId;
     state.screen = "events"; // returning visitor — skip the name picker
   }
+  // the name chip's × on bibliothek/ links here as https://app.sapucaiu.de/#name
+  if (location.hash === "#name") { state.screen = "name"; history.replaceState(null, "", location.pathname); }
   state.boot = "ready";
   render();
 }
