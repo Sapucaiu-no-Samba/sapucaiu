@@ -944,7 +944,7 @@ async function boot() {
     state.userId = savedId;
     state.screen = "events"; // returning visitor — skip the name picker
   }
-  // the name chip's × on bibliothek/ links here as ../#name
+  // the name chip's × on bibliothek/ links here as https://app.sapucaiu.de/#name
   if (location.hash === "#name") { state.screen = "name"; history.replaceState(null, "", location.pathname); }
   state.boot = "ready";
   render();
